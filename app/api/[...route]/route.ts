@@ -1,7 +1,14 @@
 import { Hono } from "hono";
 import { handle } from "hono/vercel";
+import connectDB from "@/lib/mongodb";
+import auth from "./routes/auth";
+import userAccount from "./routes/user-account";
+import performerAccount from "./routes/performer-account";
 
 const app = new Hono().basePath("/api");
+
+// Connect to MongoDB on app initialization
+connectDB().catch((err) => console.error("MongoDB connection error:", err));
 
 const startTime = Date.now();
 
@@ -38,4 +45,12 @@ app.get("/health", (c) => {
   return c.json(healthData, 200);
 });
 
+// Mount route modules
+app.route("/auth", auth);
+app.route("/user-account", userAccount);
+app.route("/performer-account", performerAccount);
+
 export const GET = handle(app);
+export const POST = handle(app);
+export const PUT = handle(app);
+export const DELETE = handle(app);

@@ -1,6 +1,7 @@
 {
   "name": "honojs-vercel-backend",
   "type": "module",
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,6 +10,7 @@
   },
   "dependencies": {
     "hono": "^4.10.3",
+    "mongoose": "^8.19.2",
     "next": "15.5.2",
     "react": "19.1.0",
     "react-dom": "19.1.0"
