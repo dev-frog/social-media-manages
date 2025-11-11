@@ -60,12 +60,23 @@ export const login = asyncHandler(async (c: Context) => {
 });
 
 export const logout = asyncHandler(async (c: Context) => {
-  // TODO: Extract userId from authenticated user context
-  // TODO: Extract refresh token from body or cookies
-  const { refreshToken } = await c.req.json();
-  const userId = ""; // TODO: Get from auth middleware
-  await authService.logoutUser(userId, refreshToken);
-  return c.json({ success: true, message: "Logged out successfully" }, OK);
+  // Get userId from authenticated user context (set by authMiddleware)
+  const user = c.get("user");
+  const userId = user.userId;
+
+  // Extract refresh token from body (optional)
+  const body = await c.req.json().catch(() => ({}));
+  const refreshToken = body.refreshToken;
+
+  // Extract access token from Authorization header
+  const authHeader = c.req.header("Authorization");
+  const accessToken = authHeader?.startsWith("Bearer ")
+    ? authHeader.substring(7)
+    : undefined;
+
+  const result = await authService.logoutUser(userId, refreshToken, accessToken);
+
+  return c.json({ success: true, message: result.message }, OK);
 });
 
 // * Email Verification Controllers

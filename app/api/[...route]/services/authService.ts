@@ -129,12 +129,62 @@ export const loginUser = async (
   };
 };
 
-export const logoutUser = async (userId: string, refreshToken?: string) => {
-  // TODO: Implement user logout
-  // TODO: 1. Invalidate refresh token in database
-  // TODO: 2. Optional: Add access token to blacklist
-  // TODO: 3. Return success status
-  throw new Error("Not implemented");
+export const logoutUser = async (
+  userId: string,
+  refreshToken?: string,
+  accessToken?: string
+) => {
+  // 1. Invalidate refresh token in database
+  if (refreshToken) {
+    const tokenDoc = await RefreshTokenModel.findOne({ token: refreshToken });
+
+    if (tokenDoc) {
+      tokenDoc.isRevoked = true;
+      tokenDoc.revokedAt = new Date();
+      tokenDoc.revokedReason = "User logout";
+      await tokenDoc.save();
+    }
+  }
+
+  // 2. Deactivate session with access token
+  if (accessToken) {
+    await SessionModel.updateOne(
+      { userId, accessToken, isActive: true },
+      {
+        $set: {
+          isActive: false,
+        }
+      }
+    );
+  }
+
+  // 3. Alternative: Deactivate all user sessions if no specific token provided
+  if (!accessToken && !refreshToken) {
+    await SessionModel.updateMany(
+      { userId, isActive: true },
+      {
+        $set: {
+          isActive: false,
+        }
+      }
+    );
+
+    // Revoke all refresh tokens for this user
+    await RefreshTokenModel.updateMany(
+      { userId, isRevoked: false },
+      {
+        $set: {
+          isRevoked: true,
+          revokedAt: new Date(),
+          revokedReason: "Logout all devices",
+        },
+      }
+    );
+  }
+
+  return {
+    message: "Logged out successfully",
+  };
 };
 
 // * Email Verification Services
