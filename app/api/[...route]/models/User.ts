@@ -6,6 +6,7 @@ import {
   Severity,
 } from "@typegoose/typegoose";
 import argon2 from "argon2";
+import mongoose from "mongoose";
 
 import type { DocumentType } from "@typegoose/typegoose";
 
@@ -96,6 +97,7 @@ export class User {
   }
 }
 
-const UserModel = getModelForClass(User);
+// Prevent model recompilation in development (Next.js hot reload)
+const UserModel = mongoose.models.User || getModelForClass(User);
 
 export default UserModel;
