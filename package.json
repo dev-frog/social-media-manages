@@ -9,8 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@typegoose/typegoose": "^12.20.0",
+    "argon2": "^0.44.0",
     "hono": "^4.10.3",
-    "mongoose": "^8.19.2",
+    "mongoose": "^8.19.3",
     "next": "15.5.2",
     "react": "19.1.0",
     "react-dom": "19.1.0"

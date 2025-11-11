@@ -14,11 +14,11 @@ auth.post("/email/verify/request", authController.requestEmailVerification);
 auth.get("/email/verify", authController.verifyEmail);
 
 // * Token Management Endpoints
-auth.post("/token/refresh", authController.refreshToken);
-auth.post("/token/revoke", authController.revokeToken);
+auth.post("/token/refresh", authMiddleware, authController.refreshToken);
+auth.post("/token/revoke", authMiddleware, authController.revokeToken);
 
 // * User Management Endpoints (Self-Service)
-auth.put("/password/change", authController.changePassword);
+auth.put("/password/change", authMiddleware, authController.changePassword);
 
 // * Password Recovery Endpoints
 auth.post("/password/forgot", authController.forgotPassword);
@@ -26,5 +26,6 @@ auth.post("/password/reset", authController.resetPassword);
 
 // * Identity Provider (Social/Third-Party) Endpoints
 auth.get("/social/:provider", authController.socialAuth);
+auth.get("/social/:provider/callback", authController.socialAuth);
 
 export default auth;

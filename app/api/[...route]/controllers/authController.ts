@@ -6,8 +6,56 @@ import { BAD_REQUEST, CREATED, OK } from "@/lib/http-status";
 // * Authentication Controllers
 export const register = asyncHandler(async (c: Context) => {
   // TODO: Extract and validate request body
-  const { email, password } = await c.req.json();
-  const user = await authService.registerUser(email, password);
+  const { email, password, fullName, hasAgreedToTerms } = await c.req.json();
+
+  // 1. Validate input
+  if (!email || !password || !fullName) {
+    return c.json(
+      {
+        success: false,
+        message: "Email, password, and full name are required",
+        data: {},
+      },
+      BAD_REQUEST
+    );
+  }
+
+  if (!hasAgreedToTerms) {
+    return c.json(
+      {
+        success: false,
+        message:
+          "You must accept the terms and conditions to create an account.",
+        data: {},
+      },
+      BAD_REQUEST
+    );
+  }
+
+  // Additional validation
+  if (password.length < 8) {
+    return c.json(
+      {
+        success: false,
+        message: "Password must be at least 8 characters",
+        data: {},
+      },
+      BAD_REQUEST
+    );
+  }
+
+  if (fullName.length < 2) {
+    return c.json(
+      {
+        success: false,
+        message: "Full name must be at least 2 characters",
+        data: {},
+      },
+      BAD_REQUEST
+    );
+  }
+
+  const user = await authService.registerUser(email, password, fullName);
   return c.json({ success: true, data: user }, CREATED);
 });
 
