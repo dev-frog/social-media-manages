@@ -12,7 +12,7 @@ connectDB().catch((err) => console.error("MongoDB connection error:", err));
 
 const startTime = Date.now();
 
-app.get("/hello", (c) => {
+app.get("/ping", (c) => {
   return c.json({
     ok: true,
     message: "Server is up and running",
