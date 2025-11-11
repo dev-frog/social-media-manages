@@ -1,20 +1,21 @@
 import { Context } from "hono";
 import * as authService from "../services/authService";
 import { asyncHandler } from "../utils/asyncHandler";
+import { BAD_REQUEST, CREATED, OK } from "@/lib/http-status";
 
 // * Authentication Controllers
 export const register = asyncHandler(async (c: Context) => {
   // TODO: Extract and validate request body
   const { email, password } = await c.req.json();
   const user = await authService.registerUser(email, password);
-  return c.json({ success: true, data: user }, 201);
+  return c.json({ success: true, data: user }, CREATED);
 });
 
 export const login = asyncHandler(async (c: Context) => {
   // TODO: Extract and validate request body
   const { email, password } = await c.req.json();
   const result = await authService.loginUser(email, password);
-  return c.json({ success: true, data: result }, 200);
+  return c.json({ success: true, data: result }, OK);
 });
 
 export const logout = asyncHandler(async (c: Context) => {
@@ -23,7 +24,7 @@ export const logout = asyncHandler(async (c: Context) => {
   const { refreshToken } = await c.req.json();
   const userId = ""; // TODO: Get from auth middleware
   await authService.logoutUser(userId, refreshToken);
-  return c.json({ success: true, message: "Logged out successfully" }, 200);
+  return c.json({ success: true, message: "Logged out successfully" }, OK);
 });
 
 // * Email Verification Controllers
@@ -44,7 +45,7 @@ export const requestEmailVerification = asyncHandler(async (c: Context) => {
 export const verifyEmail = asyncHandler(async (c: Context) => {
   const token = c.req.query("token");
   if (!token) {
-    return c.json({ success: false, error: "Token is required" }, 400);
+    return c.json({ success: false, error: "Token is required" }, BAD_REQUEST);
   }
   await authService.verifyEmailToken(token);
   return c.json(
@@ -61,7 +62,7 @@ export const refreshToken = asyncHandler(async (c: Context) => {
   // TODO: Extract refresh token from body or cookies
   const { refreshToken } = await c.req.json();
   const result = await authService.refreshAccessToken(refreshToken);
-  return c.json({ success: true, data: result }, 200);
+  return c.json({ success: true, data: result }, OK);
 });
 
 export const revokeToken = asyncHandler(async (c: Context) => {
@@ -88,7 +89,7 @@ export const changePassword = asyncHandler(async (c: Context) => {
       success: true,
       message: "Password changed successfully",
     },
-    200
+    OK
   );
 });
 
@@ -101,7 +102,7 @@ export const forgotPassword = asyncHandler(async (c: Context) => {
       success: true,
       message: "Password reset email sent if account exists",
     },
-    200
+    OK
   );
 });
 
@@ -113,7 +114,7 @@ export const resetPassword = asyncHandler(async (c: Context) => {
       success: true,
       message: "Password reset successfully",
     },
-    200
+    OK
   );
 });
 
