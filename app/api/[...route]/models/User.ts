@@ -2,14 +2,14 @@ import {
   prop,
   getModelForClass,
   modelOptions,
-  pre as preSave,
+  pre,
   Severity,
 } from "@typegoose/typegoose";
 import argon2 from "argon2";
 
 import type { DocumentType } from "@typegoose/typegoose";
 
-@preSave<User>("save", async function () {
+@pre<User>("save", async function () {
   if (!this.isModified("password")) {
     return;
   }

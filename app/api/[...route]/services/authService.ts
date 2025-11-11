@@ -27,8 +27,8 @@ export const registerUser = async ({
   emailVerificationToken,
   emailVerificationTokenExpiry,
 }: RegisterUserParams) => {
-  // 5. Create user in database
-  return await UserModel.create({
+  // Create user in database
+  const user = await UserModel.create({
     email: email.toLowerCase(),
     password: password,
     fullName,
@@ -37,6 +37,15 @@ export const registerUser = async ({
     emailVerificationToken,
     emailVerificationTokenExpiry,
   });
+
+  // Return user data without password
+  return {
+    id: user._id,
+    email: user.email,
+    fullName: user.fullName,
+    isEmailVerified: user.isEmailVerified,
+    hasAgreedToTerms: user.hasAgreedToTerms,
+  };
 };
 
 export const loginUser = async (email: string, password: string) => {
