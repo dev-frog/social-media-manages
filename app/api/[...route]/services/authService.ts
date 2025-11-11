@@ -1,16 +1,15 @@
-import crypto from "crypto";
 import UserModel from "../models/User";
-import { CONFLICT } from "@/lib/http-status";
+import { RegisterUserParams } from "../types/user.type";
 
-interface CustomError extends Error {
-  statusCode?: number;
-}
+// interface CustomError extends Error {
+//   statusCode?: number;
+// }
 
-const createError = (message: string, statusCode: number): CustomError => {
-  const error = new Error(message) as CustomError;
-  error.statusCode = statusCode;
-  return error;
-};
+// const createError = (message: string, statusCode: number): CustomError => {
+//   const error = new Error(message) as CustomError;
+//   error.statusCode = statusCode;
+//   return error;
+// };
 
 export const findUserByEmail = async (email: string) => {
   return await UserModel.findOne({ email: email.toLowerCase() }).lean();
@@ -21,25 +20,15 @@ export const findUserById = async (userId: string) => {
 };
 
 // * Authentication Services
-export const registerUser = async (
-  email: string,
-  password: string,
-  fullName: string
-) => {
-  // 2. Check if user already exists
-  const existingUser = await UserModel.findOne({ email: email.toLowerCase() });
-  if (existingUser) {
-    throw createError("User with this email already exists", CONFLICT);
-  }
-
-  // 4. Generate email verification token
-  const emailVerificationToken = crypto.randomBytes(32).toString("hex");
-  const emailVerificationTokenExpiry = new Date(
-    Date.now() + 24 * 60 * 60 * 1000
-  ); // 24 hours
-
+export const registerUser = async ({
+  email,
+  password,
+  fullName,
+  emailVerificationToken,
+  emailVerificationTokenExpiry,
+}: RegisterUserParams) => {
   // 5. Create user in database
-  const user = await UserModel.create({
+  return await UserModel.create({
     email: email.toLowerCase(),
     password: password,
     fullName,
@@ -48,18 +37,6 @@ export const registerUser = async (
     emailVerificationToken,
     emailVerificationTokenExpiry,
   });
-
-  // 6. TODO: Send verification email
-  // await sendVerificationEmail(user._id.toString(), user.email);
-
-  // 7. Return user data (without password)
-  return {
-    id: user._id,
-    email: user.email,
-    fullName: user.fullName,
-    isEmailVerified: user.isEmailVerified,
-    createdAt: user.createdAt,
-  };
 };
 
 export const loginUser = async (email: string, password: string) => {

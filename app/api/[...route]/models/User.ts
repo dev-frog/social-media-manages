@@ -7,6 +7,8 @@ import {
 } from "@typegoose/typegoose";
 import argon2 from "argon2";
 
+import type { DocumentType } from "@typegoose/typegoose";
+
 @preSave<User>("save", async function () {
   if (!this.isModified("password")) {
     return;
@@ -37,9 +39,12 @@ export class User {
   public email!: string;
 
   @prop({
-    required: true,
+    required: false,
+    type: String,
+    minlength: 8,
+    select: false,
   })
-  public password!: string;
+  private password!: string;
 
   @prop({
     required: true,
@@ -49,10 +54,11 @@ export class User {
 
   @prop({
     required: true,
+    type: Boolean,
   })
   public hasAgreedToTerms!: boolean;
 
-  @prop({ default: false })
+  @prop({ type: Boolean, default: false })
   public isEmailVerified!: boolean;
 
   @prop()
@@ -67,11 +73,27 @@ export class User {
   @prop()
   public passwordResetTokenExpiry?: Date;
 
-  @prop({ type: () => [String], default: [] })
-  public refreshTokens!: string[];
+  @prop({ type: Date, required: false })
+  lastLogin?: Date;
 
-  public createdAt!: Date;
-  public updatedAt!: Date;
+  @prop({ type: Date, required: false })
+  joinDate?: Date;
+
+  @prop({ type: Boolean, default: false, index: true })
+  isOnline?: boolean;
+
+  @prop({ type: Boolean, default: false })
+  isDeleted?: boolean;
+
+  @prop({ type: Date })
+  lastSeenAt?: Date;
+
+  async validatePassword(this: DocumentType<User>, candidatePassword: string) {
+    const isMatch = this.password
+      ? await argon2.verify(this.password, candidatePassword)
+      : false;
+    return isMatch;
+  }
 }
 
 const UserModel = getModelForClass(User);

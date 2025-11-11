@@ -1,11 +1,13 @@
 import { Hono } from "hono";
 import * as authController from "../controllers";
 import { authMiddleware } from "../middlewares";
+import { validate } from "../middlewares/validate.middleware";
+import { registerSchema } from "../validators/auth.validator";
 
 const auth = new Hono();
 
 // * Authentication Endpoints
-auth.post("/register", authController.register);
+auth.post("/register", validate(registerSchema), authController.register);
 auth.post("/login", authController.login);
 auth.post("/logout", authMiddleware, authController.logout);
 

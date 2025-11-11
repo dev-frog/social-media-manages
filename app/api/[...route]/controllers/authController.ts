@@ -2,6 +2,7 @@ import { Context } from "hono";
 import * as authService from "../services/authService";
 import { asyncHandler } from "../utils/asyncHandler";
 import { BAD_REQUEST, CREATED, OK } from "@/lib/http-status";
+import crypto from "crypto";
 
 // * Authentication Controllers
 export const register = asyncHandler(async (c: Context) => {
@@ -55,7 +56,38 @@ export const register = asyncHandler(async (c: Context) => {
     );
   }
 
-  const user = await authService.registerUser(email, password, fullName);
+  // * Check if email is already registered
+  const existsEmail = await authService.findUserByEmail(email);
+
+  if (existsEmail) {
+    return c.json(
+      {
+        success: false,
+        message:
+          "Unable to process registration with the provided credentials.",
+        data: {},
+      },
+      BAD_REQUEST
+    );
+  }
+
+  // 4. Generate email verification token
+  const emailVerificationToken = crypto.randomBytes(32).toString("hex");
+  const emailVerificationTokenExpiry = new Date(
+    Date.now() + 24 * 60 * 60 * 1000
+  ); // 24 hours
+
+  const user = await authService.registerUser({
+    email,
+    password,
+    fullName,
+    emailVerificationToken,
+    emailVerificationTokenExpiry,
+  });
+
+  // 6. TODO: Send verification email
+  // await sendVerificationEmail(user._id.toString(), user.email);
+
   return c.json({ success: true, data: user }, CREATED);
 });
 
