@@ -1,0 +1,185 @@
+import UserModel from "../models/User";
+import { RegisterUserParams } from "../types/user.type";
+
+// interface CustomError extends Error {
+//   statusCode?: number;
+// }
+
+// const createError = (message: string, statusCode: number): CustomError => {
+//   const error = new Error(message) as CustomError;
+//   error.statusCode = statusCode;
+//   return error;
+// };
+
+export const findUserByEmail = async (email: string) => {
+  return await UserModel.findOne({ email: email.toLowerCase() }).lean();
+};
+
+export const findUserById = async (userId: string) => {
+  return await UserModel.findById(userId).lean();
+};
+
+// * Authentication Services
+export const registerUser = async ({
+  email,
+  password,
+  fullName,
+  emailVerificationToken,
+  emailVerificationTokenExpiry,
+}: RegisterUserParams) => {
+  // Create user in database
+  const user = await UserModel.create({
+    email: email.toLowerCase(),
+    password: password,
+    fullName,
+    hasAgreedToTerms: true,
+    isEmailVerified: false,
+    emailVerificationToken,
+    emailVerificationTokenExpiry,
+  });
+
+  // Return user data without password
+  return {
+    id: user._id,
+    email: user.email,
+    fullName: user.fullName,
+    isEmailVerified: user.isEmailVerified,
+    hasAgreedToTerms: user.hasAgreedToTerms,
+  };
+};
+
+export const loginUser = async (email: string, password: string) => {
+  // TODO: Implement user login
+  // TODO: 1. Find user by email
+  // TODO: 2. Verify password hash
+  // TODO: 3. Check if email is verified
+  // TODO: 4. Generate access and refresh tokens
+  // TODO: 5. Store refresh token in database
+  // TODO: 6. Return tokens and user data
+  throw new Error("Not implemented");
+};
+
+export const logoutUser = async (userId: string, refreshToken?: string) => {
+  // TODO: Implement user logout
+  // TODO: 1. Invalidate refresh token in database
+  // TODO: 2. Optional: Add access token to blacklist
+  // TODO: 3. Return success status
+  throw new Error("Not implemented");
+};
+
+// * Email Verification Services
+export const sendVerificationEmail = async (userId: string, email: string) => {
+  // TODO: Implement send verification email
+  // TODO: 1. Generate verification token
+  // TODO: 2. Store token in database with expiration
+  // TODO: 3. Send email with verification link
+  // TODO: 4. Return success status
+  throw new Error("Not implemented");
+};
+
+export const verifyEmailToken = async (token: string) => {
+  // TODO: Implement email verification
+  // TODO: 1. Find token in database
+  // TODO: 2. Check if token is expired
+  // TODO: 3. Update user's email_verified status
+  // TODO: 4. Delete used token
+  // TODO: 5. Return success status
+  throw new Error("Not implemented");
+};
+
+// * Token Management Services
+export const refreshAccessToken = async (refreshToken: string) => {
+  // TODO: Implement token refresh
+  // TODO: 1. Verify refresh token signature
+  // TODO: 2. Find refresh token in database
+  // TODO: 3. Check if token is expired or revoked
+  // TODO: 4. Generate new access token
+  // TODO: 5. Optional: Rotate refresh token
+  // TODO: 6. Return new access token (and refresh token if rotated)
+  throw new Error("Not implemented");
+};
+
+export const revokeRefreshToken = async (refreshToken: string) => {
+  // TODO: Implement token revocation
+  // TODO: 1. Find refresh token in database
+  // TODO: 2. Mark token as revoked
+  // TODO: 3. Return success status
+  throw new Error("Not implemented");
+};
+
+export const revokeAllUserTokens = async (userId: string) => {
+  // TODO: Implement revoke all tokens for a user
+  // TODO: 1. Find all refresh tokens for user
+  // TODO: 2. Mark all tokens as revoked
+  // TODO: 3. Return success status
+  throw new Error("Not implemented");
+};
+
+// * User Management Services (Self-Service)
+export const changeUserPassword = async (
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+) => {
+  // TODO: Implement password change
+  // TODO: 1. Find user by ID
+  // TODO: 2. Verify current password
+  // TODO: 3. Validate new password
+  // TODO: 4. Hash new password
+  // TODO: 5. Update password in database
+  // TODO: 6. Optional: Revoke all refresh tokens
+  // TODO: 7. Return success status
+  throw new Error("Not implemented");
+};
+
+// * Password Recovery Services
+export const initiatePasswordReset = async (email: string) => {
+  // TODO: Implement password reset initiation
+  // TODO: 1. Find user by email
+  // TODO: 2. Generate password reset token
+  // TODO: 3. Store token in database with expiration
+  // TODO: 4. Send password reset email
+  // TODO: 5. Return success status (even if user not found for security)
+  throw new Error("Not implemented");
+};
+
+export const resetPasswordWithToken = async (
+  token: string,
+  newPassword: string
+) => {
+  // TODO: Implement password reset
+  // TODO: 1. Find token in database
+  // TODO: 2. Check if token is expired
+  // TODO: 3. Validate new password
+  // TODO: 4. Hash new password
+  // TODO: 5. Update user password
+  // TODO: 6. Delete used token
+  // TODO: 7. Optional: Revoke all refresh tokens
+  // TODO: 8. Return success status
+  throw new Error("Not implemented");
+};
+
+// * Identity Provider (Social/Third-Party) Services
+export const generateOAuthState = async (provider: string) => {
+  // TODO: Implement OAuth state generation
+  // TODO: 1. Generate random state token
+  // TODO: 2. Store state in database with expiration
+  // TODO: 3. Return state token and authorization URL
+  throw new Error("Not implemented");
+};
+
+export const handleOAuthCallback = async (
+  provider: string,
+  code: string,
+  state: string
+) => {
+  // TODO: Implement OAuth callback handling
+  // TODO: 1. Verify state token
+  // TODO: 2. Exchange code for access token with provider
+  // TODO: 3. Fetch user profile from provider
+  // TODO: 4. Find or create user in database
+  // TODO: 5. Link provider account to user
+  // TODO: 6. Generate access and refresh tokens
+  // TODO: 7. Return tokens and user data
+  throw new Error("Not implemented");
+};
