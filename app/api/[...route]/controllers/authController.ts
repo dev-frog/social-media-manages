@@ -3,7 +3,7 @@ import * as authService from "../services/authService";
 import { asyncHandler } from "../utils/asyncHandler";
 import { BAD_REQUEST, CREATED, OK, CONFLICT } from "@/lib/http-status";
 import crypto from "crypto";
-import type { RegisterInput } from "../validators/auth.validator";
+import type { RegisterInput, LoginInput } from "../validators/auth.validator";
 
 // * Authentication Controllers
 export const register = asyncHandler(async (c: Context) => {
@@ -46,9 +46,16 @@ export const register = asyncHandler(async (c: Context) => {
 });
 
 export const login = asyncHandler(async (c: Context) => {
-  // TODO: Extract and validate request body
-  const { email, password } = await c.req.json();
-  const result = await authService.loginUser(email, password);
+  // Get validated data from middleware
+  const validatedData = c.get("validatedData") as LoginInput;
+  const { email, password } = validatedData;
+
+  // Get IP address and user agent for session tracking
+  const ipAddress = c.req.header("x-forwarded-for") || c.req.header("x-real-ip") || "unknown";
+  const userAgent = c.req.header("user-agent") || "unknown";
+
+  const result = await authService.loginUser(email, password, ipAddress, userAgent);
+
   return c.json({ success: true, data: result }, OK);
 });
 

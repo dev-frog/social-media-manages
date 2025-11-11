@@ -30,4 +30,16 @@ export const registerSchema = z.object({
   }),
 });
 
+// Login schema
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .nonempty("Email is required")
+    .email({ message: "Please provide a valid email address" })
+    .transform((val) => val.toLowerCase().trim()),
+
+  password: z.string().nonempty("Password is required"),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

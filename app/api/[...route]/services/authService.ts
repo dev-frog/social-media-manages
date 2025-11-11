@@ -1,15 +1,19 @@
 import UserModel from "../models/User";
+import SessionModel from "../models/Session";
+import RefreshTokenModel from "../models/RefreshToken";
 import { RegisterUserParams } from "../types/user.type";
+import { UNAUTHORIZED } from "@/lib/http-status";
+import { generateAccessToken, generateRefreshToken } from "../utils/jwt.utils";
 
-// interface CustomError extends Error {
-//   statusCode?: number;
-// }
+interface CustomError extends Error {
+  statusCode?: number;
+}
 
-// const createError = (message: string, statusCode: number): CustomError => {
-//   const error = new Error(message) as CustomError;
-//   error.statusCode = statusCode;
-//   return error;
-// };
+const createError = (message: string, statusCode: number): CustomError => {
+  const error = new Error(message) as CustomError;
+  error.statusCode = statusCode;
+  return error;
+};
 
 export const findUserByEmail = async (email: string) => {
   return await UserModel.findOne({ email: email.toLowerCase() }).lean();
@@ -48,15 +52,81 @@ export const registerUser = async ({
   };
 };
 
-export const loginUser = async (email: string, password: string) => {
-  // TODO: Implement user login
-  // TODO: 1. Find user by email
-  // TODO: 2. Verify password hash
-  // TODO: 3. Check if email is verified
-  // TODO: 4. Generate access and refresh tokens
-  // TODO: 5. Store refresh token in database
-  // TODO: 6. Return tokens and user data
-  throw new Error("Not implemented");
+export const loginUser = async (
+  email: string,
+  password: string,
+  ipAddress?: string,
+  userAgent?: string
+) => {
+  // 1. Find user by email (including password field)
+  const user = await UserModel.findOne({ email: email.toLowerCase() }).select(
+    "+password"
+  );
+
+  if (!user) {
+    throw createError("Invalid email or password", UNAUTHORIZED);
+  }
+
+  // 2. Verify password
+  const isPasswordValid = await user.validatePassword(password);
+
+  if (!isPasswordValid) {
+    throw createError("Invalid email or password", UNAUTHORIZED);
+  }
+
+  // 3. Check if email is verified (optional - uncomment if required)
+  // if (!user.isEmailVerified) {
+  //   throw createError("Please verify your email before logging in", UNAUTHORIZED);
+  // }
+
+  // 4. Generate access and refresh tokens
+  const tokenPayload = {
+    userId: user._id.toString(),
+    email: user.email,
+  };
+
+  const accessToken = generateAccessToken(tokenPayload);
+  const refreshToken = generateRefreshToken(tokenPayload);
+
+  // 5. Store session
+  const sessionExpiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+  await SessionModel.create({
+    userId: user._id,
+    accessToken,
+    ipAddress,
+    userAgent,
+    expiresAt: sessionExpiresAt,
+    isActive: true,
+    lastActivityAt: new Date(),
+  });
+
+  // 6. Store refresh token
+  const refreshTokenExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+  await RefreshTokenModel.create({
+    userId: user._id,
+    token: refreshToken,
+    expiresAt: refreshTokenExpiresAt,
+    ipAddress,
+    userAgent,
+    isRevoked: false,
+  });
+
+  // 7. Update last login
+  user.lastLogin = new Date();
+  await user.save();
+
+  // 8. Return tokens and user data
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user._id,
+      email: user.email,
+      fullName: user.fullName,
+      isEmailVerified: user.isEmailVerified,
+      hasAgreedToTerms: user.hasAgreedToTerms,
+    },
+  };
 };
 
 export const logoutUser = async (userId: string, refreshToken?: string) => {
