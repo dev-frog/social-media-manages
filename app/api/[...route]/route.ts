@@ -1,14 +1,14 @@
 import { Hono } from "hono";
 import { handle } from "hono/vercel";
-import connectDB from "@/lib/mongodb";
+import { ensureDbConnection } from "./middlewares/db.middleware";
 import auth from "./routes/auth";
 import userAccount from "./routes/user-account";
 import performerAccount from "./routes/performer-account";
 
 const app = new Hono().basePath("/api");
 
-// Connect to MongoDB on app initialization
-connectDB().catch((err) => console.error("MongoDB connection error:", err));
+// Apply database connection middleware globally
+app.use("*", ensureDbConnection);
 
 const startTime = Date.now();
 
