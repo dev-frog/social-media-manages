@@ -1,10 +1,19 @@
-import jwt from "jsonwebtoken";
+import jwt, { Secret, SignOptions } from "jsonwebtoken";
+import ms from "ms";
 
-const JWT_SECRET =
+const JWT_SECRET: Secret =
   process.env.JWT_SECRET || "your-secret-key-change-in-production";
-const JWT_REFRESH_SECRET =
+const JWT_REFRESH_SECRET: Secret =
   process.env.JWT_REFRESH_SECRET ||
   "your-refresh-secret-key-change-in-production";
+
+const JWT_REFRESH_TOKEN_TIME: number =
+  ms(process.env.JWT_REFRESH_TOKEN_TIME as unknown as ms.StringValue) ||
+  ms("7d");
+
+const JWT_ACCESS_TOKEN_TIME: number =
+  ms(process.env.JWT_ACCESS_TOKEN_TIME as unknown as ms.StringValue) ||
+  ms("15m");
 
 export interface TokenPayload {
   userId: string;
@@ -12,14 +21,13 @@ export interface TokenPayload {
 }
 
 export const generateAccessToken = (payload: TokenPayload): string => {
-  return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: "15m", // 15 minutes
-  });
+  const options: SignOptions = { expiresIn: JWT_ACCESS_TOKEN_TIME };
+  return jwt.sign(payload, JWT_SECRET, options);
 };
 
 export const generateRefreshToken = (payload: TokenPayload): string => {
   return jwt.sign(payload, JWT_REFRESH_SECRET, {
-    expiresIn: "7d", // 7 days
+    expiresIn: JWT_REFRESH_TOKEN_TIME, // 7 days
   });
 };
 
