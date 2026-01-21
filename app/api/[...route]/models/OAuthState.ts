@@ -2,17 +2,16 @@ import {
   prop,
   getModelForClass,
   modelOptions,
+  index,
 } from "@typegoose/typegoose";
 import mongoose from "mongoose";
 
+@index({ state: 1 }, { unique: true })
+@index({ expiresAt: 1 })
 @modelOptions({
   schemaOptions: {
     timestamps: true,
     collection: "oauth_states",
-    indexes: [
-      { key: { state: 1 }, unique: true },
-      { key: { expiresAt: 1 } },
-    ],
   },
 })
 export class OAuthState {

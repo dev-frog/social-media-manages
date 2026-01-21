@@ -14,7 +14,7 @@ const transporter = nodemailer.createTransport({
 });
 
 // Verify email configuration on startup
-transporter.verify((error, success) => {
+transporter.verify((error) => {
   if (error) {
     console.error("Email configuration error:", error);
   } else {

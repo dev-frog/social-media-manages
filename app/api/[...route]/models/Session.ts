@@ -2,20 +2,19 @@ import {
   prop,
   getModelForClass,
   modelOptions,
+  index,
   Ref,
 } from "@typegoose/typegoose";
 import mongoose from "mongoose";
 import { User } from "./User";
 
+@index({ userId: 1 })
+@index({ expiresAt: 1 })
+@index({ isActive: 1 })
 @modelOptions({
   schemaOptions: {
     timestamps: true,
     collection: "sessions",
-    indexes: [
-      { key: { userId: 1 } },
-      { key: { expiresAt: 1 } },
-      { key: { isActive: 1 } },
-    ],
   },
 })
 export class Session {

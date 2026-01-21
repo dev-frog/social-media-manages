@@ -2,21 +2,20 @@ import {
   prop,
   getModelForClass,
   modelOptions,
+  index,
   Ref,
 } from "@typegoose/typegoose";
 import mongoose from "mongoose";
 import { User } from "./User";
 
+@index({ userId: 1 })
+@index({ token: 1 }, { unique: true })
+@index({ expiresAt: 1 })
+@index({ isRevoked: 1 })
 @modelOptions({
   schemaOptions: {
     timestamps: true,
     collection: "refresh_tokens",
-    indexes: [
-      { key: { userId: 1 } },
-      { key: { token: 1 }, unique: true },
-      { key: { expiresAt: 1 } },
-      { key: { isRevoked: 1 } },
-    ],
   },
 })
 export class RefreshToken {

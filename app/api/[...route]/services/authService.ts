@@ -263,7 +263,7 @@ export const refreshAccessToken = async (refreshToken: string) => {
   let payload;
   try {
     payload = verifyRefreshToken(refreshToken);
-  } catch (error) {
+  } catch {
     throw createError("Invalid or expired refresh token", UNAUTHORIZED);
   }
 
