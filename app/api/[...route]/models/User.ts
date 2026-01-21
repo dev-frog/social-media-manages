@@ -90,6 +90,15 @@ export class User {
   @prop({ type: Date })
   lastSeenAt?: Date;
 
+  @prop({ type: String })
+  googleId?: string;
+
+  @prop({ type: String })
+  facebookId?: string;
+
+  @prop({ type: String })
+  avatar?: string;
+
   async validatePassword(this: DocumentType<User>, candidatePassword: string) {
     const isMatch = this.password
       ? await argon2.verify(this.password, candidatePassword)

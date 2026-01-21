@@ -23,8 +23,9 @@ transporter.verify((error, success) => {
 });
 
 interface EmailTemplate {
-  verificationUrl: string;
-  [key: string]: string;
+  verificationUrl?: string;
+  resetUrl?: string;
+  [key: string]: string | undefined;
 }
 
 /**
@@ -46,7 +47,10 @@ const loadTemplate = (
   // Replace template variables
   Object.keys(variables).forEach((key) => {
     const placeholder = `{{${key}}}`;
-    html = html.replace(new RegExp(placeholder, "g"), variables[key]);
+    const value = variables[key];
+    if (value !== undefined) {
+      html = html.replace(new RegExp(placeholder, "g"), value);
+    }
   });
 
   return html;
@@ -90,6 +94,22 @@ export const sendVerificationEmail = async (
   });
 
   await sendEmail(email, "Verify Your Email Address", html);
+};
+
+/**
+ * Send password reset email
+ */
+export const sendPasswordResetEmail = async (
+  email: string,
+  resetToken: string,
+): Promise<void> => {
+  const resetUrl = `${process.env.APP_URL || "http://localhost:3000"}/api/auth/password/reset?token=${resetToken}`;
+
+  const html = loadTemplate("resetPassword", {
+    resetUrl,
+  });
+
+  await sendEmail(email, "Reset Your Password", html);
 };
 
 export default transporter;

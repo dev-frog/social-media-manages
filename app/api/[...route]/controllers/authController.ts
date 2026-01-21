@@ -191,69 +191,122 @@ export const verifyEmail = asyncHandler(async (c: Context) => {
 
 // * Token Management Controllers
 export const refreshToken = asyncHandler(async (c: Context) => {
-  // TODO: Extract refresh token from body or cookies
   const { refreshToken } = await c.req.json();
+
+  if (!refreshToken) {
+    return c.json(
+      { success: false, message: "Refresh token is required" },
+      BAD_REQUEST
+    );
+  }
+
   const result = await authService.refreshAccessToken(refreshToken);
   return c.json({ success: true, data: result }, OK);
 });
 
 export const revokeToken = asyncHandler(async (c: Context) => {
-  // TODO: Extract refresh token from body or cookies
   const { refreshToken } = await c.req.json();
-  await authService.revokeRefreshToken(refreshToken);
-  return c.json(
-    {
-      success: true,
-      message: "Token revoked successfully",
-    },
-    200,
-  );
+
+  if (!refreshToken) {
+    return c.json(
+      { success: false, message: "Refresh token is required" },
+      BAD_REQUEST
+    );
+  }
+
+  const result = await authService.revokeRefreshToken(refreshToken);
+  return c.json(result, 200);
 });
 
 // * User Management Controllers (Self-Service)
 export const changePassword = asyncHandler(async (c: Context) => {
-  // TODO: Extract userId from authenticated user context
+  // Get userId from authenticated user context
+  const user = c.get("user");
+  const userId = user.userId;
+
   const { currentPassword, newPassword } = await c.req.json();
-  const userId = ""; // TODO: Get from auth middleware
-  await authService.changeUserPassword(userId, currentPassword, newPassword);
-  return c.json(
-    {
-      success: true,
-      message: "Password changed successfully",
-    },
-    OK,
+
+  // Validate input
+  if (!currentPassword || !newPassword) {
+    return c.json(
+      {
+        success: false,
+        message: "Current password and new password are required",
+      },
+      BAD_REQUEST
+    );
+  }
+
+  const result = await authService.changeUserPassword(
+    userId,
+    currentPassword,
+    newPassword
   );
+  return c.json(result, OK);
 });
 
 // * Password Recovery Controllers
 export const forgotPassword = asyncHandler(async (c: Context) => {
   const { email } = await c.req.json();
-  await authService.initiatePasswordReset(email);
-  return c.json(
-    {
-      success: true,
-      message: "Password reset email sent if account exists",
-    },
-    OK,
-  );
+
+  if (!email) {
+    return c.json(
+      {
+        success: false,
+        message: "Email is required",
+      },
+      BAD_REQUEST
+    );
+  }
+
+  const result = await authService.initiatePasswordReset(email);
+  return c.json(result, OK);
 });
 
 export const resetPassword = asyncHandler(async (c: Context) => {
   const { token, newPassword } = await c.req.json();
-  await authService.resetPasswordWithToken(token, newPassword);
-  return c.json(
-    {
-      success: true,
-      message: "Password reset successfully",
-    },
-    OK,
-  );
+
+  if (!token || !newPassword) {
+    return c.json(
+      {
+        success: false,
+        message: "Token and new password are required",
+      },
+      BAD_REQUEST
+    );
+  }
+
+  const result = await authService.resetPasswordWithToken(token, newPassword);
+  return c.json(result, OK);
 });
 
 // * Identity Provider (Social/Third-Party) Controllers
 export const socialAuth = asyncHandler(async (c: Context) => {
   const provider = c.req.param("provider");
-  // TODO: Validate provider is supported
   const { authUrl } = await authService.generateOAuthState(provider);
   return c.redirect(authUrl);
+});
+
+export const socialAuthCallback = asyncHandler(async (c: Context) => {
+  const provider = c.req.param("provider");
+  const code = c.req.query("code");
+  const state = c.req.query("state");
+
+  if (!code || !state) {
+    return c.json(
+      {
+        success: false,
+        message: "Missing code or state parameter",
+      },
+      BAD_REQUEST
+    );
+  }
+
+  const result = await authService.handleOAuthCallback(provider, code, state);
+
+  // Redirect to frontend with tokens
+  const frontendUrl = process.env.APP_URL || "http://localhost:3000";
+  const redirectUrl = `${frontendUrl}/auth/callback?accessToken=${result.accessToken}&refreshToken=${result.refreshToken}`;
+
+  return c.redirect(redirectUrl);
 });

@@ -29,6 +29,6 @@ auth.post("/password/reset", authController.resetPassword);
 
 // * Identity Provider (Social/Third-Party) Endpoints
 auth.get("/social/:provider", authController.socialAuth);
-auth.get("/social/:provider/callback", authController.socialAuth);
+auth.get("/social/:provider/callback", authController.socialAuthCallback);
 
 export default auth;
