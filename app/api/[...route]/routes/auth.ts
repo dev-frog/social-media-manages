@@ -13,6 +13,7 @@ auth.post("/logout", authMiddleware, authController.logout);
 
 // * Email Verification Endpoints
 auth.post("/email/verify/request", authController.requestEmailVerification);
+auth.post("/email/verify/resend", authController.resendVerificationEmail);
 auth.get("/email/verify", authController.verifyEmail);
 
 // * Token Management Endpoints

@@ -107,7 +107,7 @@ export const optionalAuthMiddleware = async (c: Context, next: Next) => {
     }
 
     await next();
-  } catch (error) {
+  } catch {
     // For optional auth, we don't return error, just continue without user
     await next();
   }

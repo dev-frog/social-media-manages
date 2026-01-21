@@ -4,6 +4,8 @@ import RefreshTokenModel from "../models/RefreshToken";
 import { RegisterUserParams } from "../types/user.type";
 import { UNAUTHORIZED } from "@/lib/http-status";
 import { generateAccessToken, generateRefreshToken } from "../utils/jwt.utils";
+import { sendVerificationEmail as sendVerificationEmailUtil } from "../utils/email";
+import crypto from "crypto";
 
 interface CustomError extends Error {
   statusCode?: number;
@@ -189,26 +191,54 @@ export const logoutUser = async (
 
 // * Email Verification Services
 export const sendVerificationEmail = async (userId: string, email: string) => {
-  // TODO: Implement send verification email
-  // TODO: 1. Generate verification token
-  // TODO: 2. Store token in database with expiration
-  // TODO: 3. Send email with verification link
-  // TODO: 4. Return success status
-  throw new Error("Not implemented");
+  // Generate verification token
+  const emailVerificationToken = crypto.randomBytes(32).toString("hex");
+  const emailVerificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+  // Store token in database
+  await UserModel.findByIdAndUpdate(userId, {
+    emailVerificationToken,
+    emailVerificationTokenExpiry,
+  });
+
+  // Send email with verification link
+  await sendVerificationEmailUtil(email, emailVerificationToken);
+
+  return {
+    success: true,
+    message: "Verification email sent successfully",
+  };
 };
 
 export const verifyEmailToken = async (token: string) => {
-  // TODO: Implement email verification
-  // TODO: 1. Find token in database
-  // TODO: 2. Check if token is expired
-  // TODO: 3. Update user's email_verified status
-  // TODO: 4. Delete used token
-  // TODO: 5. Return success status
-  throw new Error("Not implemented");
+  // Find user with this verification token
+  const user = await UserModel.findOne({
+    emailVerificationToken: token,
+  });
+
+  if (!user) {
+    throw createError("Invalid or expired verification token", 400);
+  }
+
+  // Check if token is expired
+  if (user.emailVerificationTokenExpiry && user.emailVerificationTokenExpiry < new Date()) {
+    throw createError("Verification token has expired", 400);
+  }
+
+  // Update user's email verification status
+  user.isEmailVerified = true;
+  user.emailVerificationToken = undefined;
+  user.emailVerificationTokenExpiry = undefined;
+  await user.save();
+
+  return {
+    success: true,
+    message: "Email verified successfully",
+  };
 };
 
 // * Token Management Services
-export const refreshAccessToken = async (refreshToken: string) => {
+export const refreshAccessToken = async (_refreshToken: string) => {
   // TODO: Implement token refresh
   // TODO: 1. Verify refresh token signature
   // TODO: 2. Find refresh token in database
@@ -219,7 +249,7 @@ export const refreshAccessToken = async (refreshToken: string) => {
   throw new Error("Not implemented");
 };
 
-export const revokeRefreshToken = async (refreshToken: string) => {
+export const revokeRefreshToken = async (_refreshToken: string) => {
   // TODO: Implement token revocation
   // TODO: 1. Find refresh token in database
   // TODO: 2. Mark token as revoked
@@ -227,7 +257,7 @@ export const revokeRefreshToken = async (refreshToken: string) => {
   throw new Error("Not implemented");
 };
 
-export const revokeAllUserTokens = async (userId: string) => {
+export const revokeAllUserTokens = async (_userId: string) => {
   // TODO: Implement revoke all tokens for a user
   // TODO: 1. Find all refresh tokens for user
   // TODO: 2. Mark all tokens as revoked
@@ -237,9 +267,9 @@ export const revokeAllUserTokens = async (userId: string) => {
 
 // * User Management Services (Self-Service)
 export const changeUserPassword = async (
-  userId: string,
-  currentPassword: string,
-  newPassword: string
+  _userId: string,
+  _currentPassword: string,
+  _newPassword: string
 ) => {
   // TODO: Implement password change
   // TODO: 1. Find user by ID
@@ -253,7 +283,7 @@ export const changeUserPassword = async (
 };
 
 // * Password Recovery Services
-export const initiatePasswordReset = async (email: string) => {
+export const initiatePasswordReset = async (_email: string) => {
   // TODO: Implement password reset initiation
   // TODO: 1. Find user by email
   // TODO: 2. Generate password reset token
@@ -264,8 +294,8 @@ export const initiatePasswordReset = async (email: string) => {
 };
 
 export const resetPasswordWithToken = async (
-  token: string,
-  newPassword: string
+  _token: string,
+  _newPassword: string
 ) => {
   // TODO: Implement password reset
   // TODO: 1. Find token in database
@@ -280,7 +310,7 @@ export const resetPasswordWithToken = async (
 };
 
 // * Identity Provider (Social/Third-Party) Services
-export const generateOAuthState = async (provider: string) => {
+export const generateOAuthState = async (_provider: string) => {
   // TODO: Implement OAuth state generation
   // TODO: 1. Generate random state token
   // TODO: 2. Store state in database with expiration
@@ -289,9 +319,9 @@ export const generateOAuthState = async (provider: string) => {
 };
 
 export const handleOAuthCallback = async (
-  provider: string,
-  code: string,
-  state: string
+  _provider: string,
+  _code: string,
+  _state: string
 ) => {
   // TODO: Implement OAuth callback handling
   // TODO: 1. Verify state token

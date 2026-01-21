@@ -21,25 +21,25 @@ export class Session {
   @prop({ required: true, ref: () => User })
   public userId!: Ref<User>;
 
-  @prop({ required: true })
+  @prop({ required: true, type: String })
   public accessToken!: string;
 
-  @prop({ required: true })
+  @prop({ required: true, type: String })
   public ipAddress?: string;
 
-  @prop({ required: true })
+  @prop({ required: true, type: String })
   public userAgent?: string;
 
-  @prop()
+  @prop({ type: String })
   public deviceInfo?: string;
 
-  @prop({ required: true })
+  @prop({ required: true, type: Date })
   public expiresAt!: Date;
 
   @prop({ type: Boolean, default: true })
   public isActive!: boolean;
 
-  @prop()
+  @prop({ type: Date })
   public lastActivityAt?: Date;
 
   public createdAt!: Date;

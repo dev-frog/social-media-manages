@@ -18,17 +18,18 @@ export const register = asyncHandler(async (c: Context) => {
     return c.json(
       {
         success: false,
-        message: "Unable to process registration with the provided credentials.",
+        message:
+          "Unable to process registration with the provided credentials.",
         data: {},
       },
-      CONFLICT
+      CONFLICT,
     );
   }
 
   // Generate email verification token
   const emailVerificationToken = crypto.randomBytes(32).toString("hex");
   const emailVerificationTokenExpiry = new Date(
-    Date.now() + 24 * 60 * 60 * 1000
+    Date.now() + 24 * 60 * 60 * 1000,
   ); // 24 hours
 
   const user = await authService.registerUser({
@@ -39,8 +40,13 @@ export const register = asyncHandler(async (c: Context) => {
     emailVerificationTokenExpiry,
   });
 
-  // TODO: Send verification email
-  // await sendVerificationEmail(user._id.toString(), user.email);
+  // Send verification email
+  try {
+    await authService.sendVerificationEmail(user.id.toString(), email);
+  } catch (error) {
+    console.error("Failed to send verification email:", error);
+    // Continue with registration even if email fails
+  }
 
   return c.json({ success: true, data: user }, CREATED);
 });
@@ -51,10 +57,16 @@ export const login = asyncHandler(async (c: Context) => {
   const { email, password } = validatedData;
 
   // Get IP address and user agent for session tracking
-  const ipAddress = c.req.header("x-forwarded-for") || c.req.header("x-real-ip") || "unknown";
+  const ipAddress =
+    c.req.header("x-forwarded-for") || c.req.header("x-real-ip") || "unknown";
   const userAgent = c.req.header("user-agent") || "unknown";
 
-  const result = await authService.loginUser(email, password, ipAddress, userAgent);
+  const result = await authService.loginUser(
+    email,
+    password,
+    ipAddress,
+    userAgent,
+  );
 
   return c.json({ success: true, data: result }, OK);
 });
@@ -74,23 +86,91 @@ export const logout = asyncHandler(async (c: Context) => {
     ? authHeader.substring(7)
     : undefined;
 
-  const result = await authService.logoutUser(userId, refreshToken, accessToken);
+  const result = await authService.logoutUser(
+    userId,
+    refreshToken,
+    accessToken,
+  );
 
   return c.json({ success: true, message: result.message }, OK);
 });
 
 // * Email Verification Controllers
 export const requestEmailVerification = asyncHandler(async (c: Context) => {
-  // TODO: Extract userId and email from authenticated user context
-  const userId = ""; // TODO: Get from auth middleware
-  const email = ""; // TODO: Get from auth middleware
-  await authService.sendVerificationEmail(userId, email);
+  // Extract userId and email from authenticated user context
+  const user = c.get("user");
+  const userId = user.userId;
+
+  // Get user email from database
+  const userData = await authService.findUserById(userId);
+  if (!userData || Array.isArray(userData) || !("email" in userData)) {
+    return c.json(
+      {
+        success: false,
+        message: "User not found",
+      },
+      404,
+    );
+  }
+
+  const result = await authService.sendVerificationEmail(
+    userId,
+    userData.email as string,
+  );
+  return c.json(result, 200);
+});
+
+export const resendVerificationEmail = asyncHandler(async (c: Context) => {
+  // Get email from request body
+  const { email } = await c.req.json();
+
+  if (!email) {
+    return c.json(
+      { success: false, message: "Email is required" },
+      BAD_REQUEST,
+    );
+  }
+
+  // Check if user exists
+  const user = await authService.findUserByEmail(email);
+
+  // Always return success to prevent email enumeration
+  if (!user || Array.isArray(user) || !("email" in user) || !("_id" in user)) {
+    return c.json(
+      {
+        success: true,
+        message:
+          "If an account exists with this email, a verification link has been sent.",
+      },
+      200,
+    );
+  }
+
+  // Check if email is already verified
+  if (user.isEmailVerified) {
+    return c.json(
+      {
+        success: true,
+        message: "Email is already verified.",
+      },
+      200,
+    );
+  }
+
+  // Send verification email
+  try {
+    await authService.sendVerificationEmail(String(user._id), email);
+  } catch (error) {
+    console.error("Failed to send verification email:", error);
+  }
+
   return c.json(
     {
       success: true,
-      message: "Verification email sent successfully",
+      message:
+        "If an account exists with this email, a verification link has been sent.",
     },
-    200
+    200,
   );
 });
 
@@ -105,7 +185,7 @@ export const verifyEmail = asyncHandler(async (c: Context) => {
       success: true,
       message: "Email verified successfully",
     },
-    200
+    200,
   );
 });
 
@@ -126,7 +206,7 @@ export const revokeToken = asyncHandler(async (c: Context) => {
       success: true,
       message: "Token revoked successfully",
     },
-    200
+    200,
   );
 });
 
@@ -141,7 +221,7 @@ export const changePassword = asyncHandler(async (c: Context) => {
       success: true,
       message: "Password changed successfully",
     },
-    OK
+    OK,
   );
 });
 
@@ -154,7 +234,7 @@ export const forgotPassword = asyncHandler(async (c: Context) => {
       success: true,
       message: "Password reset email sent if account exists",
     },
-    OK
+    OK,
   );
 });
 
@@ -166,7 +246,7 @@ export const resetPassword = asyncHandler(async (c: Context) => {
       success: true,
       message: "Password reset successfully",
     },
-    OK
+    OK,
   );
 });
 
@@ -174,6 +254,6 @@ export const resetPassword = asyncHandler(async (c: Context) => {
 export const socialAuth = asyncHandler(async (c: Context) => {
   const provider = c.req.param("provider");
   // TODO: Validate provider is supported
-  const { state, authUrl } = await authService.generateOAuthState(provider);
+  const { authUrl } = await authService.generateOAuthState(provider);
   return c.redirect(authUrl);
 });

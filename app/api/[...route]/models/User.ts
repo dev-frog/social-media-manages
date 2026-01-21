@@ -50,6 +50,7 @@ export class User {
   @prop({
     required: true,
     trim: true,
+    type: String,
   })
   public fullName!: string;
 
@@ -62,16 +63,16 @@ export class User {
   @prop({ type: Boolean, default: false })
   public isEmailVerified!: boolean;
 
-  @prop()
+  @prop({ type: String })
   public emailVerificationToken?: string;
 
-  @prop()
+  @prop({ type: Date })
   public emailVerificationTokenExpiry?: Date;
 
-  @prop()
+  @prop({ type: String })
   public passwordResetToken?: string;
 
-  @prop()
+  @prop({ type: Date })
   public passwordResetTokenExpiry?: Date;
 
   @prop({ type: Date, required: false })

@@ -22,31 +22,31 @@ export class RefreshToken {
   @prop({ required: true, ref: () => User })
   public userId!: Ref<User>;
 
-  @prop({ required: true, unique: true })
+  @prop({ required: true, unique: true, type: String })
   public token!: string;
 
-  @prop({ required: true })
+  @prop({ required: true, type: Date })
   public expiresAt!: Date;
 
   @prop({ type: Boolean, default: false })
   public isRevoked!: boolean;
 
-  @prop()
+  @prop({ type: Date })
   public revokedAt?: Date;
 
-  @prop()
+  @prop({ type: String })
   public revokedReason?: string;
 
-  @prop()
+  @prop({ type: String })
   public replacedByToken?: string;
 
-  @prop()
+  @prop({ type: String })
   public ipAddress?: string;
 
-  @prop()
+  @prop({ type: String })
   public userAgent?: string;
 
-  @prop()
+  @prop({ type: String })
   public deviceInfo?: string;
 
   public createdAt!: Date;
