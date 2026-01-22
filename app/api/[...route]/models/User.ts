@@ -50,6 +50,7 @@ export class User {
   @prop({
     required: true,
     trim: true,
+    type: String,
   })
   public fullName!: string;
 
@@ -62,16 +63,16 @@ export class User {
   @prop({ type: Boolean, default: false })
   public isEmailVerified!: boolean;
 
-  @prop()
+  @prop({ type: String, required: false })
   public emailVerificationToken?: string;
 
-  @prop()
+  @prop({ type: Date, required: false })
   public emailVerificationTokenExpiry?: Date;
 
-  @prop()
+  @prop({ type: String, required: false })
   public passwordResetToken?: string;
 
-  @prop()
+  @prop({ type: Date, required: false })
   public passwordResetTokenExpiry?: Date;
 
   @prop({ type: Date, required: false })
@@ -88,6 +89,15 @@ export class User {
 
   @prop({ type: Date })
   lastSeenAt?: Date;
+
+  @prop({ type: String, required: false })
+  googleId?: string;
+
+  @prop({ type: String, required: false })
+  facebookId?: string;
+
+  @prop({ type: String, required: false })
+  avatar?: string;
 
   async validatePassword(this: DocumentType<User>, candidatePassword: string) {
     const isMatch = this.password

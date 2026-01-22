@@ -1,16 +1,11 @@
 import { Context, Next } from "hono";
 import { UNAUTHORIZED } from "@/lib/http-status";
-
-interface JWTPayload {
-  userId: string;
-  email: string;
-  iat?: number;
-  exp?: number;
-}
+import { verifyAccessToken, TokenPayload } from "../utils/jwt.utils";
+import SessionModel from "../models/Session";
 
 declare module "hono" {
   interface ContextVariableMap {
-    user: JWTPayload;
+    user: TokenPayload;
   }
 }
 
@@ -41,17 +36,29 @@ export const authMiddleware = async (c: Context, next: Next) => {
       );
     }
 
-    // TODO: Implement JWT verification
-    // TODO: 1. Verify token signature using secret key
-    // TODO: 2. Check if token is expired
-    // TODO: 3. Check if token is blacklisted (optional)
-    // TODO: 4. Extract payload from token
+    // Verify JWT token
+    const payload = verifyAccessToken(token);
 
-    // Placeholder: Parse token (replace with actual JWT verification)
-    const payload: JWTPayload = {
-      userId: "", // TODO: Extract from JWT
-      email: "", // TODO: Extract from JWT
-    };
+    // Optional: Check if session is still active
+    const session = await SessionModel.findOne({
+      userId: payload.userId,
+      accessToken: token,
+      isActive: true,
+    });
+
+    if (!session) {
+      return c.json(
+        {
+          success: false,
+          error: "Session expired or invalid",
+        },
+        UNAUTHORIZED
+      );
+    }
+
+    // Update last activity
+    session.lastActivityAt = new Date();
+    await session.save();
 
     // Attach user to context
     c.set("user", payload);
@@ -76,18 +83,31 @@ export const optionalAuthMiddleware = async (c: Context, next: Next) => {
       const token = authHeader.substring(7);
 
       if (token) {
-        // TODO: Implement JWT verification
-        const payload: JWTPayload = {
-          userId: "", // TODO: Extract from JWT
-          email: "", // TODO: Extract from JWT
-        };
+        try {
+          const payload = verifyAccessToken(token);
 
-        c.set("user", payload);
+          // Check if session is still active
+          const session = await SessionModel.findOne({
+            userId: payload.userId,
+            accessToken: token,
+            isActive: true,
+          });
+
+          if (session) {
+            // Update last activity
+            session.lastActivityAt = new Date();
+            await session.save();
+
+            c.set("user", payload);
+          }
+        } catch {
+          // Invalid token, continue without user
+        }
       }
     }
 
     await next();
-  } catch (error) {
+  } catch {
     // For optional auth, we don't return error, just continue without user
     await next();
   }
