@@ -685,7 +685,7 @@ export const handleOAuthCallback = async (
     // Create new user
     user = await UserModel.create({
       email: userProfile.email,
-      fullName: userProfile.name,
+      fullName: userProfile.name || userProfile.email.split('@')[0], // Fallback to email username
       [`${provider}Id`]: userProfile.id,
       avatar: userProfile.picture || null,
       isEmailVerified: true, // OAuth emails are pre-verified
