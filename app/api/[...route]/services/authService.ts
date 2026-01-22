@@ -683,14 +683,22 @@ export const handleOAuthCallback = async (
 
   if (!user) {
     // Create new user
-    user = await UserModel.create({
+    const userData: Record<string, unknown> = {
       email: userProfile.email,
       fullName: userProfile.name || userProfile.email.split('@')[0], // Fallback to email username
-      [`${provider}Id`]: userProfile.id,
       avatar: userProfile.picture || null,
       isEmailVerified: true, // OAuth emails are pre-verified
       hasAgreedToTerms: true,
-    });
+    };
+
+    // Set provider-specific ID
+    if (provider === "google") {
+      userData.googleId = userProfile.id;
+    } else if (provider === "facebook") {
+      userData.facebookId = userProfile.id;
+    }
+
+    user = await UserModel.create(userData);
   } else {
     // Link provider account if not already linked
     if (provider === "google" && !user.googleId) {
